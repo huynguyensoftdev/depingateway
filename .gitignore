@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+coverage/
+.cache/
+
+# Flutter
+mobile/build/
+mobile/.dart_tool/
+mobile/.packages/
+mobile/.pub/
+mobile/.flutter-plugins*
+mobile/android/.gradle/
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

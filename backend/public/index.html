@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DePIN Gateway</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        dark: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a', 950: '#042f2e' },
+      }
+    }
+  }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.pulse-dot { animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.page { display: none; }
+.page.active { display: block; }
+.card { background: #1e293b; border-radius: 16px; padding: 20px; }
+.card-glass { background: rgba(30,41,59,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+.text-gradient { background: linear-gradient(135deg, #2dd4bf, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btn-primary { background: linear-gradient(135deg, #0d9488, #0891b2); color: white; padding: 14px 24px; border-radius: 12px; border: none; font-weight: 600; font-size: 16px; cursor: pointer; transition: all 0.2s; width: 100%; }
+.btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-outline { background: transparent; color: #2dd4bf; padding: 10px 20px; border-radius: 10px; border: 1px solid #2dd4bf; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.btn-outline:hover { background: rgba(45,212,191,0.1); }
+.input-field { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px 16px; color: white; width: 100%; font-size: 15px; outline: none; }
+.input-field:focus { border-color: #2dd4bf; }
+.tab { padding: 10px 20px; border-radius: 10px; cursor: pointer; color: #94a3b8; font-weight: 500; transition: all 0.2s; }
+.tab.active { background: rgba(45,212,191,0.15); color: #2dd4bf; }
+.network-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.stat-change { font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: 500; z-index: 100; opacity: 0; transition: opacity 0.3s; max-width: 90%; text-align: center; }
+.toast.show { opacity: 1; }
+.toast.success { background: #065f46; }
+.toast.error { background: #991b1b; }
+.toast.info { background: #1e40af; }
+</style>
+</head>
+<body class="bg-[#0f172a] text-white min-h-screen">
+
+<div class="max-w-md mx-auto px-4 py-4">
+  <!-- ============ PAGE: LOGIN ============ -->
+  <div id="page-login" class="page active">
+    <div class="flex flex-col items-center justify-center min-h-screen py-12">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-400 to-purple-500 flex items-center justify-center mb-6 shadow-lg shadow-teal-500/20">
+        <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+      </div>
+      <h1 class="text-3xl font-bold mb-2">DePIN Gateway</h1>
+      <p class="text-slate-400 text-center mb-2">Kiếm tiền thụ động từ thiết bị cũ</p>
+      <div class="flex items-center gap-2 mb-8">
+        <span class="px-3 py-1 rounded-full bg-teal-500/10 text-teal-400 text-sm font-medium">Ước tính $8–66/tháng</span>
+      </div>
+
+      <div class="w-full space-y-3">
+        <button id="btn-connect-metamask" onclick="connectMetaMask()" class="btn-primary flex items-center justify-center gap-3">
+          <svg class="w-5 h-5" viewBox="0 0 35 33" fill="none"><path d="M32.958 1L19.72 10.773l2.454-5.802L32.958 1z" fill="#E17726"/><path d="M2.043 1l13.12 9.873-2.344-5.902L2.043 1z" fill="#E27625"/><path d="M28.108 23.232l-3.562 5.448 7.636 2.104 2.19-7.444-6.264-.108z" fill="#E27625"/><path d="M.826 21.34L3.016 28.784l7.636-2.104-3.562-5.448-6.264.108z" fill="#E27625"/><path d="M10.432 14.278l-2.126 3.214 7.576.344-.268-8.16-5.182 4.602z" fill="#ED7526"/><path d="M24.568 14.278l-5.292-4.712-.156 8.27 7.574-.344-2.126-3.214z" fill="#ED7526"/><path d="M16.652 23.504l-.452-6.936-3.344 2.618 3.796 4.318z" fill="#ED7526"/><path d="M16.652 23.504l3.796-4.318-3.344-2.618-.452 6.936z" fill="#ED7526"/><path d="M19.252 27.994l.316-2.316-1.292-.104z" fill="#ED7526"/><path d="M12.316 25.678l.316 2.316-.976-2.42z" fill="#ED7526"/></svg>
+          Kết nối MetaMask
+        </button>
+
+        <button id="btn-connect-phantom" onclick="connectPhantom()" class="w-full py-3.5 px-6 rounded-xl border border-purple-500/30 text-purple-400 font-semibold text-base flex items-center justify-center gap-3 hover:bg-purple-500/5 transition" style="background: rgba(168,85,247,0.08);">
+          <svg class="w-5 h-5" viewBox="0 0 128 128" fill="none"><circle cx="64" cy="64" r="64" fill="#AB9FF2"/><path d="M82.4 48H64.8c-10.1 0-18.4 8.3-18.4 18.4 0 10.1 8.3 18.4 18.4 18.4h4.8v-14.4c0-2.2 1.8-4 4-4s4 1.8 4 4v14.4h4.8c10.1 0 18.4-8.3 18.4-18.4 0-10.1-8.3-18.4-18.4-18.4z" fill="#fff"/><circle cx="110.4" cy="60.8" r="4" fill="#fff"/></svg>
+          Kết nối Phantom
+        </button>
+
+        <div class="relative my-6">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-700"></div></div>
+          <div class="relative flex justify-center"><span class="bg-[#0f172a] px-3 text-slate-500 text-sm">hoặc nhập ví</span></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="input-wallet" class="input-field flex-1" placeholder="0x... hoặc Solana address" onkeydown="if(event.key==='enter')enterWallet()">
+          <button onclick="enterWallet()" class="btn-outline whitespace-nowrap">Xác nhận</button>
+        </div>
+      </div>
+
+      <div id="login-error" class="hidden mt-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center"></div>
+
+      <p class="mt-8 text-slate-600 text-xs text-center">Không cần tạo tài khoản mới<br>Dùng luôn ví crypto hiện tại của bạn</p>
+    </div>
+  </div>
+
+  <!-- ============ PAGE: DASHBOARD ============ -->
+  <div id="page-dashboard" class="page">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h2 class="text-lg font-bold">DePIN Gateway</h2>
+        <p id="user-display" class="text-sm text-slate-500"></p>
+      </div>
+      <button onclick="logout()" class="text-slate-500 hover:text-slate-300 p-2">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      </button>
+    </div>
+
+    <!-- Balance Card -->
+    <div class="card relative overflow-hidden mb-4" style="background: linear-gradient(135deg, #0d9488 0%, #0891b2 50%, #7c3aed 100%);">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4"></div>
+      <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4"></div>
+      <div class="relative">
+        <p class="text-white/70 text-sm mb-1">Số dư khả dụng</p>
+        <p class="text-4xl font-bold mb-1">$<span id="balance-available">0.00</span></p>
+        <p class="text-white/60 text-sm mb-4">≈ <span id="balance-vnd">0</span> VND</p>
+        <div class="flex gap-2">
+          <span class="px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs">Đã kiếm: $<span id="balance-total">0.00</span></span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs">Phí 30%: $<span id="balance-fee">0.00</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status + Tabs -->
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-teal-400 pulse-dot"></span>
+        <span id="status-text" class="text-sm text-slate-300">Đang kiếm tiền</span>
+      </div>
+      <div class="flex gap-1">
+        <span class="tab active" onclick="switchTab('earnings',this)">Thu nhập</span>
+        <span class="tab" onclick="switchTab('devices',this)">Thiết bị</span>
+        <span class="tab" onclick="switchTab('history',this)">Lịch sử</span>
+      </div>
+    </div>
+
+    <!-- Earnings Tab -->
+    <div id="tab-earnings" class="tab-content">
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="card p-4"><p class="text-slate-500 text-xs mb-1">Hôm nay</p><p class="text-xl font-bold text-amber-400">$<span id="earnings-today">0.00</span></p></div>
+        <div class="card p-4"><p class="text-slate-500 text-xs mb-1">Tuần này</p><p class="text-xl font-bold text-purple-400">$<span id="earnings-week">0.00</span></p></div>
+        <div class="card p-4"><p class="text-slate-500 text-xs mb-1">Tháng này</p><p class="text-xl font-bold text-teal-400">$<span id="earnings-month">0.00</span></p></div>
+        <div class="card p-4"><p class="text-slate-500 text-xs mb-1">Tổng cộng</p><p class="text-xl font-bold text-orange-400">$<span id="earnings-total">0.00</span></p></div>
+      </div>
+
+      <div class="card mb-4">
+        <p class="text-sm text-slate-400 font-medium mb-4">Mạng đang hoạt động</p>
+        <div id="networks-list"></div>
+      </div>
+
+      <div class="card mb-4">
+        <p class="text-sm text-slate-400 font-medium mb-4">Thu nhập 7 ngày</p>
+        <div id="earnings-chart" class="flex items-end justify-between gap-1" style="height:120px"></div>
+      </div>
+    </div>
+
+    <!-- Devices Tab -->
+    <div id="tab-devices" class="tab-content" style="display:none">
+      <div id="devices-list"></div>
+      <button onclick="showAddDevice()" class="btn-primary mt-3">+ Thêm thiết bị</button>
+    </div>
+
+    <!-- History Tab -->
+    <div id="tab-history" class="tab-content" style="display:none">
+      <div id="history-list"></div>
+    </div>
+
+    <!-- Withdraw -->
+    <button onclick="showWithdraw()" class="btn-primary mt-4 flex items-center justify-center gap-2">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+      Rút tiền về ví
+    </button>
+  </div>
+
+  <!-- ============ PAGE: WITHDRAW ============ -->
+  <div id="page-withdraw" class="page">
+    <div class="flex items-center gap-3 mb-6">
+      <button onclick="goBack()" class="p-2 hover:bg-slate-800 rounded-lg transition"><svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+      <h2 class="text-lg font-bold">Rút tiền</h2>
+    </div>
+
+    <div class="card mb-4">
+      <p class="text-sm text-slate-400 mb-1">Số dư khả dụng</p>
+      <p class="text-3xl font-bold text-teal-400">$<span id="withdraw-balance">0.00</span></p>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="text-sm text-slate-400 mb-1.5 block">Số tiền (USD)</label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">$</span>
+          <input id="withdraw-amount" type="number" class="input-field pl-8" placeholder="0.00" min="1" step="0.01" oninput="calcReceive()">
+        </div>
+      </div>
+
+      <div>
+        <label class="text-sm text-slate-400 mb-1.5 block">Ví nhận</label>
+        <input id="withdraw-address" class="input-field" placeholder="Địa chỉ ví của bạn" value="">
+      </div>
+
+      <div class="card p-4 bg-slate-800/50">
+        <div class="flex justify-between text-sm mb-2"><span class="text-slate-400">Số tiền rút</span><span>$<span id="calc-amount">0.00</span></span></div>
+        <div class="flex justify-between text-sm mb-2"><span class="text-slate-400">Phí platform (30%)</span><span class="text-red-400">-$<span id="calc-fee">0.00</span></span></div>
+        <div class="border-t border-slate-700 my-2"></div>
+        <div class="flex justify-between text-sm font-bold"><span>Bạn nhận được</span><span class="text-teal-400">$<span id="calc-receive">0.00</span></span></div>
+      </div>
+
+      <button onclick="submitWithdraw()" class="btn-primary">Xác nhận rút tiền</button>
+    </div>
+
+    <div class="mt-6">
+      <h3 class="text-sm text-slate-400 font-medium mb-3">Lịch sử rút tiền</h3>
+      <div id="withdraw-history"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ===== STATE =====
+let state = { userId: null, walletAddress: '', token: '', userData: null }
+
+// ===== PAGE ROUTING =====
+function showPage(page) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.getElementById(page).classList.add('active'); }
+
+function goBack() { showPage('page-dashboard'); loadDashboard(); }
+
+// ===== TOAST =====
+function toast(msg, type='info') { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast ' + type + ' show'; setTimeout(() => t.classList.remove('show'), 3000); }
+
+// ===== LOGIN =====
+async function connectMetaMask() {
+  if (!window.ethereum) { toast('Vui lòng cài MetaMask extension hoặc app', 'error'); return; }
+  try {
+    const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+    await doLogin(accounts[0]);
+  } catch(e) { toast('Từ chối kết nối MetaMask', 'error'); }
+}
+
+async function connectPhantom() {
+  if (window.solana && window.solana.isPhantom) {
+    try {
+      const resp = await window.solana.connect();
+      await doLogin(resp.publicKey.toString());
+    } catch(e) { toast('Từ chối kết nối Phantom', 'error'); }
+  } else { toast('Vui lòng cài Phantom Wallet', 'error'); }
+}
+
+async function enterWallet() {
+  const addr = document.getElementById('input-wallet').value.trim();
+  if (!addr) { toast('Nhập địa chỉ ví', 'error'); return; }
+  await doLogin(addr);
+}
+
+async function doLogin(wallet) {
+  try {
+    const nonceRes = await apiGet('/api/auth/nonce/' + wallet);
+    const data = await nonceRes.json();
+    if (!nonceRes.ok) { showLoginError(data.error); return; }
+
+    let signature = '';
+    if (window.ethereum && wallet.toLowerCase().startsWith('0x')) {
+      signature = await ethereum.request({ method: 'personal_sign', params: [data.message, wallet] });
+    } else if (window.solana && window.solana.isPhantom && !wallet.startsWith('0x')) {
+      const encoded = new TextEncoder().encode(data.message);
+      const signed = await window.solana.signMessage(encoded, 'utf8');
+      signature = JSON.stringify(Array.from(signed.signature));
+    } else {
+      showLoginError('Vui lòng cài Phantom Wallet (Solana) hoặc MetaMask (Ethereum) để ký xác thực')
+      return
+    }
+
+    const verifyRes = await apiPost('/api/auth/verify', { wallet, signature });
+    const verifyData = await verifyRes.json();
+    if (!verifyRes.ok) { showLoginError(verifyData.error); return; }
+
+    state.userId = verifyData.user.id;
+    state.walletAddress = wallet;
+    state.token = verifyData.token;
+    localStorage.setItem('depin_user', JSON.stringify(state));
+
+    showPage('page-dashboard');
+    loadDashboard();
+    toast('Đăng nhập thành công!', 'success');
+  } catch(e) { showLoginError(e.message); }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg; el.classList.remove('hidden');
+}
+
+function logout() {
+  state = { userId: null, walletAddress: '', token: '', userData: null };
+  localStorage.removeItem('depin_user');
+  showPage('page-login');
+}
+
+// ===== API =====
+const API = window.location.origin;
+
+async function apiGet(path) { return fetch(API + path, { headers: { 'Content-Type': 'application/json' } }); }
+
+async function apiPost(path, body) {
+  return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+// ===== DASHBOARD =====
+async function loadDashboard() {
+  if (!state.userId) return;
+  try {
+    const meRes = await apiGet('/api/auth/me/' + state.walletAddress);
+    if (!meRes.ok) return;
+    const me = await meRes.json();
+
+    document.getElementById('user-display').textContent = state.walletAddress.slice(0,6) + '...' + state.walletAddress.slice(-4);
+    document.getElementById('balance-available').textContent = (me.balance?.available || 0).toFixed(2);
+    document.getElementById('balance-total').textContent = (me.balance?.totalEarned || 0).toFixed(2);
+    document.getElementById('balance-fee').textContent = ((me.balance?.totalEarned || 0) * 0.3 / 0.7).toFixed(2);
+    document.getElementById('balance-vnd').textContent = Math.round((me.balance?.available || 0) * 25500);
+
+    const earnRes = await apiGet('/api/earnings/user/' + me.id + '?days=30');
+    const earnData = await earnRes.json();
+
+    const totalUSD = earnData.summary?.totalUSD || 0;
+    document.getElementById('earnings-today').textContent = (totalUSD * 0.05).toFixed(2);
+    document.getElementById('earnings-week').textContent = (totalUSD * 0.3).toFixed(2);
+    document.getElementById('earnings-month').textContent = totalUSD.toFixed(2);
+    document.getElementById('earnings-total').textContent = (me.balance?.totalEarned || 0).toFixed(2);
+
+    renderNetworks(earnData);
+    renderEarningsChart(earnData);
+    renderDevices(me.devices || []);
+    renderWithdrawHistory(me.withdrawals || []);
+  } catch(e) { console.error('Dashboard error:', e); }
+}
+
+const NETWORK_META = {
+  ACURAST: { name: 'Acurast', symbol: 'ACU', color: '#2dd4bf' },
+  GRASS: { name: 'Grass', symbol: 'GRASS', color: '#a78bfa' },
+  NODEPAY: { name: 'Nodepay', symbol: 'NPAY', color: '#f59e0b' },
+  FILECOIN: { name: 'Filecoin', symbol: 'FIL', color: '#0090ff' },
+  GAIA: { name: 'GaiaNet', symbol: 'GAIA', color: '#10b981' },
+  RENDER: { name: 'Render', symbol: 'RNDR', color: '#ff4500' },
+}
+
+function renderNetworks(earnings) {
+  const el = document.getElementById('networks-list');
+  const byNetwork = earnings.summary?.byNetwork || {}
+  const entries = Object.entries(byNetwork).filter(([, v]) => v > 0)
+  if (!entries.length) {
+    el.innerHTML = '<div class="text-center text-slate-500 text-sm py-4">Chưa có dữ liệu thu nhập</div>'
+    return
+  }
+  const maxAmt = Math.max(...entries.map(([, v]) => v), 1)
+  el.innerHTML = entries.map(([key, amount]) => {
+    const meta = NETWORK_META[key] || { name: key, symbol: key.slice(0,4), color: '#94a3b8' }
+    return `
+    <div class="mb-3">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold" style="background:${meta.color}20;color:${meta.color}">${meta.symbol[0]}</div>
+          <div><p class="text-sm font-medium">${meta.name}</p><p class="text-xs text-slate-500">${meta.symbol}</p></div>
+        </div>
+        <span class="text-sm font-bold">\$${amount.toFixed(2)}</span>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-slate-700 overflow-hidden">
+        <div class="h-full rounded-full transition-all" style="width:${(amount/maxAmt*100).toFixed(0)}%;background:${meta.color}"></div>
+      </div>
+    </div>`
+  }).join('')
+}
+
+function renderEarningsChart(earnings) {
+  const el = document.getElementById('earnings-chart');
+  const days = 7;
+  const dayLabels = ['CN','T2','T3','T4','T5','T6','T7']
+  const byDay = {}
+  const now = new Date()
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now)
+    d.setDate(d.getDate() - i)
+    const key = d.toISOString().slice(0, 10)
+    byDay[key] = 0
+  }
+  ;(earnings.earnings || []).forEach(e => {
+    const day = e.period?.slice(0, 10)
+    if (byDay[day] !== undefined) byDay[day] += e.usdcAmount || 0
+  })
+  const max = Math.max(...Object.values(byDay), 0.01)
+  const entries = Object.entries(byDay)
+  el.innerHTML = entries.map(([day, val], i) => {
+    const d = new Date(day)
+    const label = dayLabels[d.getDay()]
+    return `
+    <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+      <div class="w-full rounded-t-md transition-all" style="height:${(val/max*100).toFixed(0)}%;background:linear-gradient(to top,#2dd4bf,#0891b2);min-height:${val > 0 ? '4px' : '2px'};max-height:110px" title="$${val.toFixed(2)}"></div>
+      <span class="text-xs text-slate-500">${label}</span>
+    </div>`
+  }).join('')
+}
+
+function renderDevices(devices) {
+  const el = document.getElementById('devices-list');
+  if (!devices.length) { el.innerHTML = '<div class="card py-8 text-center text-slate-500"><p>Chưa có thiết bị nào</p><p class="text-xs mt-1">Thêm thiết bị để bắt đầu kiếm tiền</p></div>'; return; }
+  el.innerHTML = devices.map(d => `
+    <div class="card mb-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="font-medium">${d.deviceName || d.platform}</p>
+          <p class="text-xs text-slate-500">${d.cpuCores} cores • ${d.ramGB}GB • ${d.storageGB}GB</p>
+        </div>
+        <span class="network-badge ${d.status==='ONLINE'?'bg-teal-500/10 text-teal-400':'bg-slate-500/10 text-slate-400'}">
+          <span class="w-1.5 h-1.5 rounded-full ${d.status==='ONLINE'?'bg-teal-400':'bg-slate-400'}"></span>
+          ${d.status}
+        </span>
+      </div>
+      ${d.assignments?.length ? '<div class="flex gap-1.5 mt-2 flex-wrap">'+d.assignments.map(a => '<span class="network-badge bg-slate-700 text-slate-300 text-xs">'+a.network+'</span>').join('')+'</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderWithdrawHistory(withdrawals) {
+  ['history-list','withdraw-history'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!withdrawals.length) { el.innerHTML = '<div class="text-center text-slate-500 text-sm py-4">Chưa có lịch sử giao dịch</div>'; return; }
+    el.innerHTML = withdrawals.map(w => `
+      <div class="flex items-center justify-between py-3 border-b border-slate-800 last:border-0">
+        <div>
+          <p class="text-sm">${w.status === 'COMPLETED' ? '✅' : '⏳'} ${w.status}</p>
+          <p class="text-xs text-slate-500">${new Date(w.createdAt).toLocaleDateString('vi-VN')}</p>
+        </div>
+        <span class="text-sm font-bold">-$${w.usdcAmount.toFixed(2)}</span>
+      </div>
+    `).join('');
+  });
+}
+
+// ===== TABS =====
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  document.getElementById('tab-'+name).style.display = 'block';
+}
+
+// ===== WITHDRAW =====
+function showWithdraw() {
+  const bal = parseFloat(document.getElementById('balance-available').textContent);
+  document.getElementById('withdraw-balance').textContent = bal.toFixed(2);
+  document.getElementById('withdraw-address').value = state.walletAddress || '';
+  document.getElementById('calc-receive').textContent = '0.00';
+  showPage('page-withdraw');
+}
+
+function calcReceive() {
+  const amt = parseFloat(document.getElementById('withdraw-amount').value) || 0;
+  document.getElementById('calc-amount').textContent = amt.toFixed(2);
+  document.getElementById('calc-fee').textContent = (amt * 0.3).toFixed(2);
+  document.getElementById('calc-receive').textContent = (amt * 0.7).toFixed(2);
+}
+
+async function submitWithdraw() {
+  const amount = parseFloat(document.getElementById('withdraw-amount').value);
+  const address = document.getElementById('withdraw-address').value.trim();
+  const balance = parseFloat(document.getElementById('balance-available').textContent);
+
+  if (!amount || amount <= 0) { toast('Nhập số tiền hợp lệ', 'error'); return; }
+  if (amount < 1) { toast('Tối thiểu $1.00', 'error'); return; }
+  if (amount > balance) { toast('Số dư không đủ', 'error'); return; }
+  if (!address) { toast('Nhập địa chỉ ví nhận', 'error'); return; }
+
+  try {
+    const res = await apiPost('/api/withdraw', { userId: state.userId, amount, toAddress: address });
+    const data = await res.json();
+    if (!res.ok) { toast(data.error || 'Lỗi rút tiền', 'error'); return; }
+    toast('Yêu cầu rút tiền thành công!', 'success');
+    setTimeout(() => { goBack(); loadDashboard(); }, 1000);
+  } catch(e) { toast('Lỗi kết nối', 'error'); }
+}
+
+async function detectHardware() {
+  const cpuCores = navigator.hardwareConcurrency || 4
+  let ramGB = 4
+  if (navigator.deviceMemory) ramGB = navigator.deviceMemory
+  let storageGB = 64
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate()
+      if (est.quota) storageGB = Math.round(est.quota / (1024**3))
+    }
+  } catch {}
+  let hasGPU = false
+  let gpuModel = undefined
+  try {
+    const canvas = document.createElement('canvas')
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl')
+    if (gl) {
+      hasGPU = true
+      const info = gl.getExtension('WEBGL_debug_renderer_info')
+      if (info) gpuModel = gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+    }
+  } catch {}
+  let networkType = 'wifi'
+  if (navigator.connection) {
+    const type = navigator.connection.effectiveType
+    if (type === '4g') networkType = '4g'
+    else if (type === '3g' || type === '2g' || type === 'slow-2g') networkType = '4g'
+  }
+  return { cpuCores, ramGB, storageGB, hasGPU, gpuModel, networkType }
+}
+
+async function showAddDevice() {
+  const hash = 'device-' + Date.now();
+  const specs = await detectHardware();
+  specs.platform = 'web';
+  try {
+    const res = await fetch(API + '/api/devices/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: state.userId, deviceHash: hash, ...specs })
+    })
+    const data = await res.json()
+    if (!res.ok) { toast(data.error || 'Lỗi thêm thiết bị', 'error'); return }
+    toast('Đã thêm thiết bị! Networks: ' + (data.assignedNetworks || []).join(', '), 'success');
+    loadDashboard();
+  } catch(e) { toast('Lỗi kết nối', 'error'); }
+}
+
+// ===== AUTO REFRESH =====
+setInterval(() => { if (state.userId) loadDashboard(); }, 30000);
+
+// ===== INIT =====
+(async function init() {
+  const saved = localStorage.getItem('depin_user');
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+      showPage('page-dashboard');
+      await loadDashboard();
+    } catch(e) { localStorage.removeItem('depin_user'); }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DePIN Gateway Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        dark: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a', 950: '#042f2e' },
+      }
+    }
+  }
+}
+</script>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.page { display: none; }
+.page.active { display: block; }
+.card { background: #1e293b; border-radius: 16px; padding: 20px; }
+.card-glass { background: rgba(30,41,59,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+.text-gradient { background: linear-gradient(135deg, #2dd4bf, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btn-primary { background: linear-gradient(135deg, #0d9488, #0891b2); color: white; padding: 10px 20px; border-radius: 10px; border: none; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-danger { background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; padding: 6px 14px; border-radius: 8px; border: none; font-weight: 500; font-size: 12px; cursor: pointer; }
+.btn-success { background: linear-gradient(135deg, #059669, #047857); color: white; padding: 6px 14px; border-radius: 8px; border: none; font-weight: 500; font-size: 12px; cursor: pointer; }
+.btn-outline { background: transparent; color: #2dd4bf; padding: 8px 16px; border-radius: 8px; border: 1px solid #2dd4bf; font-weight: 500; cursor: pointer; }
+.btn-ghost { background: transparent; color: #64748b; padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; font-weight: 500; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+.btn-ghost:hover { background: #334155; color: #94a3b8; }
+.input-field { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; color: white; width: 100%; font-size: 14px; outline: none; }
+.input-field:focus { border-color: #2dd4bf; }
+.tab { padding: 8px 16px; border-radius: 8px; cursor: pointer; color: #94a3b8; font-weight: 500; font-size: 14px; transition: all 0.2s; white-space: nowrap; }
+.tab:hover { color: #cbd5e1; background: rgba(255,255,255,0.03); }
+.tab.active { background: rgba(45,212,191,0.15); color: #2dd4bf; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 10px 12px; color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #334155; }
+td { padding: 10px 12px; border-bottom: 1px solid #1e293b; font-size: 13px; }
+tr:hover td { background: rgba(45,212,191,0.03); }
+.loading { text-align: center; padding: 40px; color: #64748b; }
+.stat-card { padding: 16px; border-radius: 12px; }
+.stat-card .label { color: #64748b; font-size: 12px; }
+.stat-card .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-weight: 500; z-index: 100; opacity: 0; transition: opacity 0.3s; max-width: 90%; font-size: 14px; }
+.toast.show { opacity: 1; }
+.toast.success { background: #065f46; }
+.toast.error { background: #991b1b; }
+.toast.info { background: #1e40af; }
+.mono { font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace; font-size: 12px; }
+.hash-cell { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.hash-cell:hover { max-width: 300px; }
+.tooltip { position: relative; }
+.tooltip:hover::after { content: attr(data-full); position: absolute; bottom: 100%; left: 0; background: #0f172a; color: #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 11px; font-family: monospace; white-space: nowrap; z-index: 50; border: 1px solid #334155; }
+</style>
+</head>
+<body class="bg-[#0f172a] text-white min-h-screen">
+
+<div id="page-login" class="page active">
+  <div class="flex items-center justify-center min-h-screen px-4">
+    <div class="w-full max-w-sm">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-400 to-purple-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-teal-500/20">
+          <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
+        <h1 class="text-2xl font-bold text-white">Admin Panel</h1>
+        <p class="text-slate-400 text-sm mt-1">DePIN Gateway Administration</p>
+      </div>
+
+      <button id="google-login-btn" onclick="loginWithGoogle()" class="w-full py-3 px-6 rounded-xl border border-slate-600 text-white font-medium text-sm flex items-center justify-center gap-3 hover:bg-slate-800 transition bg-slate-800/50">
+        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Đăng nhập với Google
+      </button>
+
+      <div id="login-error" class="hidden mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center"></div>
+    </div>
+  </div>
+</div>
+
+<div id="page-admin" class="page">
+  <div class="max-w-7xl mx-auto px-4 py-4">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-purple-500 flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold">Admin Dashboard</h1>
+          <p id="admin-user" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="refresh-time" class="text-xs text-slate-600"></span>
+        <button onclick="refreshAll()" class="btn-outline text-sm py-1.5 px-3">⟳</button>
+        <button onclick="logout()" class="text-slate-500 hover:text-slate-300 text-sm">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
+      <span class="tab active" data-tab="overview" onclick="switchTab(this)">Tổng quan</span>
+      <span class="tab" data-tab="blockchain" onclick="switchTab(this)">Blockchain</span>
+      <span class="tab" data-tab="users" onclick="switchTab(this)">Người dùng</span>
+      <span class="tab" data-tab="devices" onclick="switchTab(this)">Thiết bị</span>
+      <span class="tab" data-tab="assignments" onclick="switchTab(this)">Assignments</span>
+      <span class="tab" data-tab="earnings" onclick="switchTab(this)">Lịch sử thưởng</span>
+      <span class="tab" data-tab="revenue" onclick="switchTab(this)">Doanh thu</span>
+      <span class="tab" data-tab="withdrawals" onclick="switchTab(this)">Rút tiền</span>
+      <span class="tab" data-tab="networks" onclick="switchTab(this)">Network Settings</span>
+      <span class="tab" data-tab="wallets" onclick="switchTab(this)">Ví lạnh</span>
+      <span class="tab" data-tab="fraud" onclick="switchTab(this)">Fraud</span>
+    </div>
+
+    <!-- ===== OVERVIEW ===== -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div class="card">
+          <p class="text-slate-400 text-xs mb-1">Người dùng</p>
+          <p class="text-2xl font-bold" id="stat-users">-</p>
+        </div>
+        <div class="card">
+          <p class="text-slate-400 text-xs mb-1">Thiết bị</p>
+          <p class="text-2xl font-bold" id="stat-devices">-</p>
+          <p class="text-xs text-slate-500" id="stat-devices-online"></p>
+        </div>
+        <div class="card">
+          <p class="text-slate-400 text-xs mb-1">Tổng earnings</p>
+          <p class="text-2xl font-bold text-teal-400" id="stat-earnings">$0</p>
+        </div>
+        <div class="card">
+          <p class="text-slate-400 text-xs mb-1">Đã rút</p>
+          <p class="text-2xl font-bold text-amber-400" id="stat-withdrawn">$0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="card">
+          <p class="text-sm text-slate-400 font-medium mb-3">Pending Payout</p>
+          <div class="flex justify-between items-center p-3 rounded-lg bg-slate-800/50">
+            <span class="text-sm">User share</span>
+            <span class="text-lg font-bold text-teal-400" id="pending-user">$0</span>
+          </div>
+          <div class="flex justify-between items-center p-3 rounded-lg bg-slate-800/50 mt-2">
+            <span class="text-sm">Platform share</span>
+            <span class="text-lg font-bold text-purple-400" id="pending-platform">$0</span>
+          </div>
+        </div>
+        <div class="card">
+          <p class="text-sm text-slate-400 font-medium mb-3">Doanh thu theo mạng</p>
+          <div id="revenue-by-network" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-sm text-slate-400 font-medium">Giao dịch gần đây</p>
+          <span class="badge bg-teal-500/10 text-teal-400 text-xs">50 gần nhất</span>
+        </div>
+        <div id="recent-earnings-table" class="overflow-x-auto"><div class="loading">Đang tải...</div></div>
+      </div>
+    </div>
+
+    <!-- ===== BLOCKCHAIN ===== -->
+    <div id="tab-blockchain" class="tab-content">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-sm text-slate-400 font-medium">🔥 Hot Wallet</p>
+            <span class="badge bg-amber-500/10 text-amber-400">Giao dịch</span>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <p class="text-xs text-slate-500 mb-1">Address</p>
+              <div class="flex items-center gap-2">
+                <span class="mono text-teal-400 break-all" id="bc-hot-address">-</span>
+                <button class="btn-ghost shrink-0" onclick="copyText('bc-hot-address')">Copy</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-lg bg-slate-800/50">
+                <p class="text-xs text-slate-500">SOL Balance</p>
+                <p class="text-lg font-bold" id="bc-hot-sol">0</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-800/50">
+                <p class="text-xs text-slate-500">USDC Balance</p>
+                <p class="text-lg font-bold text-teal-400" id="bc-hot-usdc">0</p>
+              </div>
+            </div>
+            <a id="bc-hot-link" href="#" target="_blank" class="text-xs text-teal-500 hover:text-teal-400 inline-block">Xem trên Solscan →</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-sm text-slate-400 font-medium">🧊 Cold Wallet</p>
+            <span class="badge bg-blue-500/10 text-blue-400">Kho lạnh</span>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <p class="text-xs text-slate-500 mb-1">Address</p>
+              <div class="flex items-center gap-2">
+                <span class="mono text-blue-400 break-all" id="bc-cold-address">-</span>
+                <button class="btn-ghost shrink-0" onclick="copyText('bc-cold-address')">Copy</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-lg bg-slate-800/50">
+                <p class="text-xs text-slate-500">SOL Balance</p>
+                <p class="text-lg font-bold" id="bc-cold-sol">0</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-800/50">
+                <p class="text-xs text-slate-500">USDC Balance</p>
+                <p class="text-lg font-bold text-teal-400" id="bc-cold-usdc">0</p>
+              </div>
+            </div>
+            <a id="bc-cold-link" href="#" target="_blank" class="text-xs text-blue-500 hover:text-blue-400 inline-block">Xem trên Solscan →</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-6">
+        <p class="text-sm text-slate-400 font-medium mb-3">📊 Tổng hợp phần thưởng theo mạng</p>
+        <div id="bc-network-summary" class="overflow-x-auto"><div class="loading">Đang tải...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-sm text-slate-400 font-medium">📜 Lịch sử giao dịch gần đây</p>
+          <span class="badge bg-teal-500/10 text-teal-400 text-xs">20 gần nhất</span>
+        </div>
+        <div id="bc-transactions" class="overflow-x-auto"><div class="loading">Đang tải...</div></div>
+      </div>
+    </div>
+
+    <!-- ===== USERS ===== -->
+    <div id="tab-users" class="tab-content">
+      <div class="flex items-center gap-3 mb-4">
+        <input id="user-search" class="input-field max-w-xs" placeholder="Tìm email, wallet..." oninput="filterUsers()">
+        <span id="user-count" class="text-xs text-slate-500"></span>
+      </div>
+      <div class="card overflow-x-auto">
+        <table>
+          <thead><tr><th>Email</th><th>Wallet</th><th>Google ID</th><th>Role</th><th>Devices</th><th>Earnings</th><th>Rút tiền</th><th>Ngày tạo</th><th></th></tr></thead>
+          <tbody id="users-table-body"><tr><td colspan="9" class="loading">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== DEVICES ===== -->
+    <div id="tab-devices" class="tab-content">
+      <div class="card overflow-x-auto">
+        <table>
+          <thead><tr><th>Device Hash</th><th>Platform</th><th>Specs</th><th>Status</th><th>Uptime</th><th>Networks</th><th>User</th><th>Earnings</th><th>Heartbeat</th></tr></thead>
+          <tbody id="devices-table-body"><tr><td colspan="9" class="loading">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== ASSIGNMENTS ===== -->
+    <div id="tab-assignments" class="tab-content">
+      <div class="card overflow-x-auto">
+        <table>
+          <thead><tr><th>Network</th><th>Node ID</th><th>Device Hash</th><th>Platform</th><th>User</th><th>Status</th><td>Ngày tạo</td></tr></thead>
+          <tbody id="assignments-table-body"><tr><td colspan="7" class="loading">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== EARNINGS (LỊCH SỬ THƯỞNG) ===== -->
+    <div id="tab-earnings" class="tab-content">
+      <div class="card overflow-x-auto">
+        <table>
+          <thead><tr><th>User</th><th>Device Hash</th><th>Node ID</th><th>Network</th><th>Token</th><th>Amount</th><th>USD</th><th>User Share</th><th>Platform</th><th>Wallet nhận</th><th>Ví lạnh đích</th><th>Status</th><th>Period</th></tr></thead>
+          <tbody id="earnings-table-body"><tr><td colspan="11" class="loading">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== REVENUE ===== -->
+    <div id="tab-revenue" class="tab-content">
+      <div class="card mb-4">
+        <p class="text-sm text-slate-400 font-medium mb-3">Doanh thu theo ngày (14 ngày gần nhất)</p>
+        <div id="revenue-chart" class="flex items-end justify-between gap-1" style="height:160px"></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="card">
+          <p class="text-sm text-slate-400 font-medium mb-3">Doanh thu theo mạng</p>
+          <div id="revenue-network-table" class="overflow-x-auto"><div class="loading">Đang tải...</div></div>
+        </div>
+        <div class="card">
+          <p class="text-sm text-slate-400 font-medium mb-3">Revenue Logs</p>
+          <div id="revenue-logs-table" class="overflow-x-auto"><div class="loading">Đang tải...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== WITHDRAWALS ===== -->
+    <div id="tab-withdrawals" class="tab-content">
+      <div class="card overflow-x-auto">
+        <table>
+          <thead><tr><th>User</th><th>Amount</th><th>To Address</th><th>TX Hash</th><th>Status</th><th>Ngày</th></tr></thead>
+          <tbody id="withdrawals-table-body"><tr><td colspan="6" class="loading">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== NETWORK SETTINGS ===== -->
+    <div id="tab-networks" class="tab-content">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-sm text-slate-400 font-medium">Cấu hình mạng DePIN</p>
+        <button onclick="showAddNetworkForm()" class="btn-primary text-xs py-1.5 px-3">+ Thêm mạng mới</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="network-configs">
+        <div class="loading">Đang tải cấu hình mạng...</div>
+      </div>
+
+      <!-- Add Network Form -->
+      <div id="add-network-form" class="hidden mt-6">
+        <div class="card">
+          <div class="flex items-center justify-between mb-4">
+            <p class="text-sm text-slate-400 font-medium">➕ Thêm mạng DePIN mới</p>
+            <button onclick="hideAddNetworkForm()" class="text-slate-500 hover:text-slate-300 text-sm">✕</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs text-slate-500">Tên mạng *</label>
+              <input id="new-net-name" class="input-field" placeholder="VD: MyNetwork">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Token Symbol *</label>
+              <input id="new-net-symbol" class="input-field" placeholder="VD: MNT">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">API Key</label>
+              <input id="new-net-apikey" class="input-field" placeholder="API key (dùng cho {{apiKey}} template)">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">API Secret</label>
+              <input id="new-net-apisecret" class="input-field" placeholder="API secret">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">API Endpoint</label>
+              <input id="new-net-endpoint" class="input-field" placeholder="https://api.mynetwork.io">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Earnings Endpoint</label>
+              <input id="new-net-earnings-ep" class="input-field" placeholder="https://api.mynetwork.io/v1/earnings">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Earnings Method</label>
+              <select id="new-net-earnings-method" class="input-field">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">JSON Path đến số tokens</label>
+              <input id="new-net-response-path" class="input-field" placeholder="data.totalPoints">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Conversion Rate (1 token = ? USD)</label>
+              <input id="new-net-rate" class="input-field" value="0.05" placeholder="0.05">
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Earnings Headers (JSON)</label>
+              <textarea id="new-net-headers" class="input-field" rows="2" placeholder='{"Authorization": "Bearer {{apiKey}}"}'>{"Authorization": "Bearer {{apiKey}}"}</textarea>
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Earnings Request Body (JSON, nếu POST)</label>
+              <textarea id="new-net-body" class="input-field" rows="2" placeholder='{"userId": "{{apiKey}}"}'>{"userId": "{{apiKey}}"}</textarea>
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Resource: CPU / RAM / Storage</label>
+              <div class="flex gap-2">
+                <input id="new-net-cpu" class="input-field" value="0.5" placeholder="CPU">
+                <input id="new-net-ram" class="input-field" value="1" placeholder="RAM GB">
+                <input id="new-net-storage" class="input-field" value="0" placeholder="Storage GB">
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4">
+            <button onclick="createCustomNetwork()" class="btn-primary">Tạo mạng</button>
+            <button onclick="hideAddNetworkForm()" class="btn-outline">Hủy</button>
+          </div>
+          <div id="add-network-result" class="mt-3 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Custom Networks List -->
+      <div id="custom-networks-section" class="mt-6">
+        <p class="text-sm text-slate-400 font-medium mb-3">📦 Mạng tự định nghĩa</p>
+        <div id="custom-networks-list" class="space-y-3">
+          <div class="text-center text-slate-500 py-4 text-sm">Chưa có mạng tự định nghĩa</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== NETWORK WALLETS ===== -->
+    <div id="tab-wallets" class="tab-content">
+      <div class="card mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-sm text-slate-400 font-medium">💼 Cấu hình ví lạnh theo mạng lưới</p>
+          <span class="text-xs text-slate-500">Tất cả phần thưởng → ví lạnh tương ứng</span>
+        </div>
+        <div id="network-wallet-table" class="overflow-x-auto"><div class="loading">Đang tải...</div></div>
+      </div>
+    </div>
+
+    <!-- ===== FRAUD ===== -->
+    <div id="tab-fraud" class="tab-content">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-sm text-slate-400 font-medium">Fraud Detection Alerts</p>
+        <button onclick="runFraudCheck()" class="btn-primary text-xs py-1.5 px-3">Chạy kiểm tra</button>
+      </div>
+      <div class="card">
+        <div id="fraud-results"><div class="loading text-slate-500">Nhấn "Chạy kiểm tra" để bắt đầu</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>
+let admin = { token: null, user: null, autoRefresh: null }
+
+function toast(msg, type='info') {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.className = 'toast ' + type + ' show'
+  setTimeout(() => t.classList.remove('show'), 3000)
+}
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+  document.getElementById(page).classList.add('active')
+}
+
+function switchTab(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+  el.classList.add('active')
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'))
+  document.getElementById('tab-' + el.dataset.tab).classList.add('active')
+  // Lazy load blockchain tab data
+  if (el.dataset.tab === 'blockchain') loadBlockchain()
+  if (el.dataset.tab === 'assignments') loadAssignments()
+  if (el.dataset.tab === 'earnings') loadEarnings()
+  if (el.dataset.tab === 'revenue') loadRevenueLogs()
+}
+
+function copyText(elementId) {
+  const el = document.getElementById(elementId)
+  const text = el.textContent.trim()
+  navigator.clipboard.writeText(text).then(() => {
+    toast('Đã copy: ' + text.slice(0, 20) + '...', 'success')
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea')
+    ta.value = text
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+    toast('Đã copy!', 'success')
+  })
+}
+
+function copyString(str) {
+  navigator.clipboard.writeText(str).then(() => {
+    toast('Đã copy!', 'success')
+  }).catch(() => {
+    const ta = document.createElement('textarea')
+    ta.value = str
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+    toast('Đã copy!', 'success')
+  })
+}
+
+function shortHash(hash, len=12) {
+  if (!hash) return '-'
+  return hash.length > len ? hash.slice(0, len) + '...' : hash
+}
+
+function makeHashCell(hash, full=null) {
+  if (!hash) return '<span class="text-slate-600">-</span>'
+  const f = full || hash
+  return `<span class="mono hash-cell tooltip" data-full="${f}" style="cursor:pointer" onclick="copyString('${f}')" title="Click to copy">${shortHash(hash)}</span>`
+}
+
+function solscanLink(address) {
+  if (!address) return '-'
+  return `<a href="https://solscan.io/account/${address}" target="_blank" class="text-teal-500 hover:text-teal-400 mono">${shortHash(address)}</a>`
+}
+
+function logout() {
+  admin = { token: null, user: null, autoRefresh: null }
+  if (autoRefresh) clearInterval(autoRefresh)
+  localStorage.removeItem('depin_admin')
+  showPage('page-login')
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error')
+  el.textContent = msg
+  el.classList.remove('hidden')
+}
+
+const API = window.location.origin
+
+async function apiGet(path) {
+  return fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + admin.token }
+  })
+}
+
+async function apiPost(path, body) {
+  return fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + admin.token },
+    body: JSON.stringify(body)
+  })
+}
+
+async function loginWithGoogle() {
+  const cid = window.__GOOGLE_CLIENT_ID__
+  if (!cid) {
+    showLoginError('GOOGLE_CLIENT_ID chưa được cấu hình. Thêm vào .env')
+    return
+  }
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: cid,
+    scope: 'email profile',
+    callback: async (response) => {
+      if (response.access_token) {
+        try {
+          const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+            headers: { Authorization: 'Bearer ' + response.access_token }
+          })
+          const userInfo = await userInfoRes.json()
+          await doAdminLogin(userInfo.email, userInfo.id)
+        } catch (e) {
+          showLoginError('Không thể lấy thông tin Google')
+        }
+      } else {
+        showLoginError('Đăng nhập Google thất bại')
+      }
+    },
+    error_callback: (err) => {
+      showLoginError('Lỗi đăng nhập: ' + (err.message || err.type || 'unknown'))
+    }
+  })
+  client.requestAccessToken()
+}
+
+async function doAdminLogin(email, googleId) {
+  try {
+    document.getElementById('google-login-btn').disabled = true
+    document.getElementById('google-login-btn').textContent = 'Đang đăng nhập...'
+
+    const res = await apiPost('/api/auth/admin/login', { email, googleId })
+    const data = await res.json()
+
+    if (!res.ok) {
+      showLoginError(data.error || 'Đăng nhập thất bại')
+      document.getElementById('google-login-btn').disabled = false
+      document.getElementById('google-login-btn').innerHTML = 'Đăng nhập với Google'
+      return
+    }
+
+    admin.token = data.token
+    admin.user = data.user
+    localStorage.setItem('depin_admin', JSON.stringify(admin))
+
+    showPage('page-admin')
+    document.getElementById('admin-user').textContent = data.user.email + ' (Admin)'
+    refreshAll()
+    toast('Đăng nhập thành công!', 'success')
+
+    if (autoRefresh) clearInterval(autoRefresh)
+    autoRefresh = setInterval(refreshAll, 30000)
+  } catch (e) {
+    showLoginError('Lỗi kết nối: ' + e.message)
+    document.getElementById('google-login-btn').disabled = false
+    document.getElementById('google-login-btn').innerHTML = 'Đăng nhập với Google'
+  }
+}
+
+async function refreshAll() {
+  document.getElementById('refresh-time').textContent = new Date().toLocaleTimeString('vi-VN')
+  await Promise.all([
+    loadSummary(),
+    loadUsers(),
+    loadDevices(),
+    loadRevenue(),
+    loadWithdrawals(),
+    loadRecentEarnings(),
+  ])
+  // Lazy load blockchain if tab is active
+  if (document.getElementById('tab-blockchain').classList.contains('active')) loadBlockchain()
+  if (document.getElementById('tab-assignments').classList.contains('active')) loadAssignments()
+  if (document.getElementById('tab-earnings').classList.contains('active')) loadEarnings()
+  if (document.getElementById('tab-revenue').classList.contains('active')) loadRevenueLogs()
+  if (document.getElementById('tab-networks').classList.contains('active')) { loadNetworkConfigs(); loadCustomNetworks() }
+  if (document.getElementById('tab-wallets').classList.contains('active')) loadNetworkWallets()
+}
+
+async function loadSummary() {
+  try {
+    const res = await apiGet('/api/admin/summary')
+    const data = await res.json()
+    if (!res.ok) return
+    document.getElementById('stat-users').textContent = data.users
+    document.getElementById('stat-devices').textContent = data.devices
+    document.getElementById('stat-devices-online').textContent = data.devicesOnline + ' online'
+    document.getElementById('stat-earnings').textContent = '$' + data.totalEarningsUSD.toFixed(2)
+    document.getElementById('stat-withdrawn').textContent = '$' + data.totalWithdrawnUSD.toFixed(2)
+    document.getElementById('pending-user').textContent = '$' + (data.pendingPayout?.userShare || 0).toFixed(2)
+    document.getElementById('pending-platform').textContent = '$' + (data.pendingPayout?.platformShare || 0).toFixed(2)
+  } catch (e) { /* ignore */ }
+}
+
+async function loadRecentEarnings() {
+  try {
+    const res = await apiGet('/api/admin/earnings/recent')
+    const data = await res.json()
+    if (!res.ok) return
+    const tbody = document.getElementById('recent-earnings-table')
+    if (!data.length) {
+      tbody.innerHTML = '<div class="text-center text-slate-500 py-6">Chưa có giao dịch</div>'
+      return
+    }
+    tbody.innerHTML = '<table><thead><tr><th>User</th><th>Device Hash</th><th>Node ID</th><th>Network</th><th>Token</th><th>Amount</th><th>USD</th><th>Wallet nhận</th><th>Ví lạnh</th><th>Status</th><th>Time</th></tr></thead><tbody>' +
+      data.slice(0, 15).map(e => '<tr>' +
+        '<td class="text-xs">' + (e.user?.email || e.userId?.slice(0,8) || '-') + '</td>' +
+        '<td class="text-xs">' + makeHashCell(e.device?.deviceHash, e.device?.deviceHash) + '</td>' +
+        '<td class="text-xs mono text-slate-400">' + (e.nodeId ? makeHashCell(e.nodeId, e.nodeId) : '<span class="text-slate-600">-</span>') + '</td>' +
+        '<td><span class="badge bg-teal-500/10 text-teal-400">' + e.network + '</span></td>' +
+        '<td>' + e.tokenSymbol + '</td>' +
+        '<td>' + e.tokenAmount.toFixed(4) + '</td>' +
+        '<td class="text-teal-400">$' + (e.usdcAmount || 0).toFixed(2) + '</td>' +
+        '<td class="text-xs">' + (e.receivingWallet ? makeHashCell(e.receivingWallet, e.receivingWallet) : '<span class="text-slate-600">-</span>') + '</td>' +
+        '<td class="text-xs">' + (e.coldWalletAddress ? makeHashCell(e.coldWalletAddress, e.coldWalletAddress) : '<span class="text-slate-600">-</span>') + '</td>' +
+        '<td><span class="badge ' + (e.status === 'DISTRIBUTED' ? 'bg-green-500/10 text-green-400' : e.status === 'CONVERTED' ? 'bg-blue-500/10 text-blue-400' : e.status === 'PENDING' ? 'bg-amber-500/10 text-amber-400' : 'bg-slate-500/10 text-slate-400') + '">' + e.status + '</span></td>' +
+        '<td class="text-xs text-slate-500">' + new Date(e.createdAt).toLocaleString('vi-VN') + '</td>' +
+      '</tr>').join('') + '</tbody></table>'
+  } catch (e) { /* ignore */ }
+}
+
+// ===== BLOCKCHAIN =====
+async function loadBlockchain() {
+  try {
+    const res = await apiGet('/api/admin/blockchain')
+    const data = await res.json()
+    if (!res.ok) return
+    const w = data.wallets
+    document.getElementById('bc-hot-address').textContent = w.hot.address
+    document.getElementById('bc-hot-sol').textContent = w.hot.balanceSOL.toFixed(6)
+    document.getElementById('bc-hot-usdc').textContent = w.hot.balanceUSDC.toFixed(2)
+    document.getElementById('bc-hot-link').href = 'https://solscan.io/account/' + w.hot.address
+
+    document.getElementById('bc-cold-address').textContent = w.cold.address
+    document.getElementById('bc-cold-sol').textContent = w.cold.balanceSOL.toFixed(6)
+    document.getElementById('bc-cold-usdc').textContent = w.cold.balanceUSDC.toFixed(2)
+    document.getElementById('bc-cold-link').href = 'https://solscan.io/account/' + w.cold.address
+
+    // Network summary
+    const ns = document.getElementById('bc-network-summary')
+    if (data.networkSummary?.length) {
+      ns.innerHTML = '<table><thead><tr><th>Network</th><th>Token</th><th>Tổng Tokens</th><th>Tổng USD</th><th>User Share</th><th>Platform Share</th><th>Số lần</th></tr></thead><tbody>' +
+        data.networkSummary.map(n => '<tr>' +
+          '<td><span class="badge bg-teal-500/10 text-teal-400">' + n.network + '</span></td>' +
+          '<td>' + n.tokenSymbol + '</td>' +
+          '<td>' + n.totalTokens.toFixed(4) + '</td>' +
+          '<td class="text-teal-400">$' + n.totalUSD.toFixed(2) + '</td>' +
+          '<td>$' + n.userShare.toFixed(2) + '</td>' +
+          '<td>$' + n.platformShare.toFixed(2) + '</td>' +
+          '<td>' + n.count + '</td>' +
+        '</tr>').join('') + '</tbody></table>'
+    } else {
+      ns.innerHTML = '<div class="text-center text-slate-500 py-4">Chưa có dữ liệu phần thưởng</div>'
+    }
+
+    // Recent transactions
+    const txs = document.getElementById('bc-transactions')
+    if (data.recentTransactions?.length) {
+      txs.innerHTML = '<table><thead><tr><th>Type</th><th>Amount</th><th>To Address</th><th>TX Hash</th><th>Status</th><th>User</th><th>Time</th></tr></thead><tbody>' +
+        data.recentTransactions.map(tx => '<tr>' +
+          '<td><span class="badge bg-purple-500/10 text-purple-400">' + tx.type + '</span></td>' +
+          '<td class="text-amber-400 font-medium">$' + tx.amount.toFixed(2) + '</td>' +
+          '<td class="text-xs">' + solscanLink(tx.toAddress) + '</td>' +
+          '<td class="text-xs">' + (tx.txHash ? makeHashCell(tx.txHash, tx.txHash) : '<span class="text-slate-600">-</span>') + '</td>' +
+          '<td><span class="badge ' + (tx.status === 'COMPLETED' ? 'bg-green-500/10 text-green-400' : tx.status === 'PENDING' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400') + '">' + tx.status + '</span></td>' +
+          '<td class="text-xs">' + (tx.userEmail || tx.userId?.slice(0,8) || '-') + '</td>' +
+          '<td class="text-xs text-slate-500">' + new Date(tx.createdAt).toLocaleString('vi-VN') + '</td>' +
+        '</tr>').join('') + '</tbody></table>'
+    } else {
+      txs.innerHTML = '<div class="text-center text-slate-500 py-4">Chưa có giao dịch</div>'
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// ===== USERS =====
+async function loadUsers() {
+  try {
+    const res = await apiGet('/api/admin/users')
+    const data = await res.json()
+    if (!res.ok) return
+    document.getElementById('user-count').textContent = data.length + ' users'
+    window._users = data
+    renderUsers(data)
+  } catch (e) { /* ignore */ }
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('users-table-body')
+  if (!users.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-slate-500 py-6">Chưa có người dùng</td></tr>'
+    return
+  }
+  tbody.innerHTML = users.map(u => '<tr>' +
+    '<td class="text-xs">' + (u.email || '-') + '</td>' +
+    '<td class="text-xs">' + solscanLink(u.walletAddress) + '</td>' +
+    '<td class="text-xs mono text-slate-500">' + (u.googleId?.slice(0,12) || '-') + '</td>' +
+    '<td><span class="badge ' + (u.role === 'ADMIN' ? 'bg-purple-500/10 text-purple-400' : 'bg-slate-500/10 text-slate-400') + '">' + (u.role || 'USER') + '</span></td>' +
+    '<td>' + (u._count?.devices || 0) + '</td>' +
+    '<td>' + (u._count?.earnings || 0) + '</td>' +
+    '<td>' + (u._count?.withdrawals || 0) + '</td>' +
+    '<td class="text-xs text-slate-500">' + new Date(u.createdAt).toLocaleDateString('vi-VN') + '</td>' +
+    '<td>' +
+      '<button class="btn-danger text-xs py-1 px-2" onclick="suspendUser(\'' + u.id + '\')">Khóa</button> ' +
+      '<button class="btn-success text-xs py-1 px-2" onclick="unsuspendUser(\'' + u.id + '\')">Mở</button>' +
+    '</td>' +
+  '</tr>').join('')
+}
+
+function filterUsers() {
+  const q = document.getElementById('user-search').value.toLowerCase()
+  const filtered = (window._users || []).filter(u =>
+    (u.email || '').toLowerCase().includes(q) ||
+    (u.walletAddress || '').toLowerCase().includes(q)
+  )
+  renderUsers(filtered)
+}
+
+async function suspendUser(userId) {
+  if (!confirm('Khóa user này?')) return
+  const res = await apiPost('/api/admin/users/' + userId + '/suspend', {})
+  const data = await res.json()
+  toast(data.success ? 'Đã khóa user' : data.error || 'Lỗi', data.success ? 'success' : 'error')
+  if (data.success) loadUsers()
+}
+
+async function unsuspendUser(userId) {
+  if (!confirm('Mở khóa user này?')) return
+  const res = await apiPost('/api/admin/users/' + userId + '/unsuspend', {})
+  const data = await res.json()
+  toast(data.success ? 'Đã mở khóa user' : data.error || 'Lỗi', data.success ? 'success' : 'error')
+  if (data.success) loadUsers()
+}
+
+// ===== DEVICES =====
+async function loadDevices() {
+  try {
+    const res = await apiGet('/api/admin/devices')
+    const data = await res.json()
+    if (!res.ok) return
+    const tbody = document.getElementById('devices-table-body')
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-slate-500 py-6">Chưa có thiết bị</td></tr>'
+      return
+    }
+    tbody.innerHTML = data.map(d => {
+      const networks = (d.assignments || []).map(a => a.network).join(', ')
+      return '<tr>' +
+        '<td class="text-xs">' + makeHashCell(d.deviceHash, d.deviceHash) + '</td>' +
+        '<td>' + d.platform + '</td>' +
+        '<td class="text-xs">' + d.cpuCores + 'c/' + d.ramGB + 'GB/' + d.storageGB + 'GB' + (d.hasGPU ? ' GPU' : '') + '</td>' +
+        '<td><span class="badge ' + (d.status === 'ONLINE' ? 'bg-green-500/10 text-green-400' : d.status === 'OFFLINE' ? 'bg-slate-500/10 text-slate-400' : 'bg-red-500/10 text-red-400') + '">' + d.status + '</span></td>' +
+        '<td>' + (d.uptimeScore?.toFixed(0) || '0') + '%</td>' +
+        '<td class="text-xs">' + (networks || '<span class="text-slate-600">-</span>') + '</td>' +
+        '<td class="text-xs">' + (d.user?.email || d.user?.walletAddress?.slice(0,8) || '-') + '</td>' +
+        '<td>' + (d._count?.earnings || 0) + '</td>' +
+        '<td class="text-xs text-slate-500">' + (d.lastHeartbeat ? new Date(d.lastHeartbeat).toLocaleDateString('vi-VN') : '-') + '</td>' +
+      '</tr>'
+    }).join('')
+  } catch (e) { /* ignore */ }
+}
+
+// ===== ASSIGNMENTS =====
+async function loadAssignments() {
+  try {
+    const res = await apiGet('/api/admin/assignments')
+    const data = await res.json()
+    if (!res.ok) return
+    const tbody = document.getElementById('assignments-table-body')
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-slate-500 py-6">Chưa có assignments</td></tr>'
+      return
+    }
+    tbody.innerHTML = data.map(a => '<tr>' +
+      '<td><span class="badge bg-teal-500/10 text-teal-400">' + a.network + '</span></td>' +
+      '<td class="text-xs mono">' + makeHashCell(a.nodeId, a.nodeId) + '</td>' +
+      '<td class="text-xs">' + makeHashCell(a.device?.deviceHash, a.device?.deviceHash) + '</td>' +
+      '<td>' + (a.device?.platform || '-') + '</td>' +
+      '<td class="text-xs">' + (a.userEmail || '-') + '</td>' +
+      '<td><span class="badge ' + (a.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : a.status === 'PAUSED' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400') + '">' + a.status + '</span></td>' +
+      '<td class="text-xs text-slate-500">' + new Date(a.createdAt).toLocaleDateString('vi-VN') + '</td>' +
+    '</tr>').join('')
+  } catch (e) { /* ignore */ }
+}
+
+// ===== EARNINGS (LỊCH SỬ THƯỞNG) =====
+async function loadEarnings() {
+  try {
+    const res = await apiGet('/api/admin/earnings/recent')
+    const data = await res.json()
+    if (!res.ok) return
+    const tbody = document.getElementById('earnings-table-body')
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="13" class="text-center text-slate-500 py-6">Chưa có lịch sử thưởng</td></tr>'
+      return
+    }
+    tbody.innerHTML = data.map(e => '<tr>' +
+      '<td class="text-xs">' + (e.user?.email || e.userId?.slice(0,8) || '-') + '</td>' +
+      '<td class="text-xs">' + makeHashCell(e.device?.deviceHash, e.device?.deviceHash) + '</td>' +
+      '<td class="text-xs mono text-slate-400">' + (e.nodeId ? makeHashCell(e.nodeId, e.nodeId) : '<span class="text-slate-600">-</span>') + '</td>' +
+      '<td><span class="badge bg-teal-500/10 text-teal-400">' + e.network + '</span></td>' +
+      '<td>' + e.tokenSymbol + '</td>' +
+      '<td>' + e.tokenAmount.toFixed(4) + '</td>' +
+      '<td class="text-teal-400">$' + (e.usdcAmount || 0).toFixed(2) + '</td>' +
+      '<td>$' + (e.userShare || 0).toFixed(2) + '</td>' +
+      '<td>$' + (e.platformShare || 0).toFixed(2) + '</td>' +
+      '<td>' + (e.receivingWallet ? makeHashCell(e.receivingWallet, e.receivingWallet) : '<span class="text-slate-600">-</span>') + '</td>' +
+      '<td>' + (e.coldWalletAddress ? makeHashCell(e.coldWalletAddress, e.coldWalletAddress) : '<span class="text-slate-600">-</span>') + '</td>' +
+      '<td><span class="badge ' + (e.status === 'DISTRIBUTED' ? 'bg-green-500/10 text-green-400' : e.status === 'CONVERTED' ? 'bg-blue-500/10 text-blue-400' : e.status === 'PENDING' ? 'bg-amber-500/10 text-amber-400' : 'bg-slate-500/10 text-slate-400') + '">' + e.status + '</span></td>' +
+      '<td class="text-xs text-slate-500">' + new Date(e.period).toLocaleDateString('vi-VN') + '</td>' +
+    '</tr>').join('')
+  } catch (e) { /* ignore */ }
+}
+
+// ===== REVENUE =====
+async function loadRevenue() {
+  try {
+    const res = await apiGet('/api/admin/revenue')
+    const data = await res.json()
+    if (!res.ok) return
+
+    const networkEl = document.getElementById('revenue-by-network')
+    if (data.byNetwork) {
+      const entries = Object.entries(data.byNetwork)
+      const maxVal = Math.max(...entries.map(([,v]) => v), 1)
+      networkEl.innerHTML = entries.map(([net, val]) => `
+        <div class="flex items-center justify-between text-sm">
+          <span>${net}</span>
+          <span class="font-medium text-teal-400">\$${(val).toFixed(2)}</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-700 overflow-hidden mb-2">
+          <div class="h-full rounded-full bg-teal-500" style="width:${(val/maxVal*100).toFixed(0)}%"></div>
+        </div>
+      `).join('')
+    }
+
+    const tbody = document.getElementById('revenue-network-table')
+    if (data.byNetwork) {
+      tbody.innerHTML = '<table><thead><tr><th>Network</th><th>USD</th></tr></thead><tbody>' +
+        Object.entries(data.byNetwork).map(([net, val]) => '<tr><td>' + net + '</td><td class="text-teal-400 font-medium">$' + val.toFixed(2) + '</td></tr>').join('') +
+        '</tbody></table>'
+    }
+
+    const chart = document.getElementById('revenue-chart')
+    if (data.byDay) {
+      const days = Object.entries(data.byDay).slice(-14)
+      const maxDayVal = Math.max(...days.map(([,v]) => v), 0.01)
+      chart.innerHTML = days.map(([day, val]) => `
+        <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+          <div class="w-full rounded-t-md transition-all" style="height:${(val/maxDayVal*100).toFixed(0)}%;background:linear-gradient(to top,#2dd4bf,#0891b2);min-height:4px;max-height:150px" title="$${val.toFixed(2)}"></div>
+          <span class="text-xs text-slate-500">${day.slice(5)}</span>
+        </div>
+      `).join('')
+    } else {
+      chart.innerHTML = '<div class="text-center text-slate-500 w-full">Chưa có dữ liệu</div>'
+    }
+  } catch (e) { /* ignore */ }
+}
+
+async function loadRevenueLogs() {
+  try {
+    const res = await apiGet('/api/admin/revenue')
+    const data = await res.json()
+    if (!res.ok) return
+    const el = document.getElementById('revenue-logs-table')
+    if (!data.count) {
+      el.innerHTML = '<div class="text-center text-slate-500 py-4">Chưa có revenue logs</div>'
+      return
+    }
+    el.innerHTML = '<div class="text-sm text-slate-400">Tổng doanh thu: <span class="text-teal-400 font-bold">$' + data.totalUSD.toFixed(2) + '</span> từ ' + data.count + ' giao dịch</div>' +
+      '<div class="mt-2 text-xs text-slate-500">Xem chi tiết trong tab <span class="text-teal-400">Lịch sử thưởng</span></div>'
+  } catch (e) { /* ignore */ }
+}
+
+// ===== WITHDRAWALS =====
+async function loadWithdrawals() {
+  try {
+    const res = await apiGet('/api/admin/withdrawals')
+    const data = await res.json()
+    if (!res.ok) return
+    const tbody = document.getElementById('withdrawals-table-body')
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-slate-500 py-6">Chưa có giao dịch rút tiền</td></tr>'
+      return
+    }
+    tbody.innerHTML = data.map(w => '<tr>' +
+      '<td class="text-xs">' + (w.user?.email || w.user?.walletAddress?.slice(0,12) || w.userId?.slice(0,8)) + '</td>' +
+      '<td class="text-amber-400 font-medium">$' + w.usdcAmount.toFixed(2) + '</td>' +
+      '<td class="text-xs">' + solscanLink(w.toAddress) + '</td>' +
+      '<td class="text-xs">' + (w.txHash ? makeHashCell(w.txHash, w.txHash) : '<span class="text-slate-600">-</span>') + '</td>' +
+      '<td><span class="badge ' + (w.status === 'COMPLETED' ? 'bg-green-500/10 text-green-400' : w.status === 'PENDING' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400') + '">' + w.status + '</span></td>' +
+      '<td class="text-xs text-slate-500">' + new Date(w.createdAt).toLocaleDateString('vi-VN') + '</td>' +
+    '</tr>').join('')
+  } catch (e) { /* ignore */ }
+}
+
+// ===== NETWORK SETTINGS =====
+const NETWORK_INFO = {
+  ACURAST: { name: 'Acurast', symbol: 'ACU', color: 'bg-purple-500/10 text-purple-400', desc: 'Solana on-chain processor. Cần RPC endpoint + wallet持有 ACU token.', fields: ['apiKey', 'endpoint'] },
+  GRASS: { name: 'Grass', symbol: 'GRASS', color: 'bg-green-500/10 text-green-400', desc: 'Grass network farming. API key từ Grass dashboard. Có thể bị chặn Cloudflare.', fields: ['apiKey'] },
+  NODEPAY: { name: 'Nodepay', symbol: 'NPAY', color: 'bg-blue-500/10 text-blue-400', desc: 'Nodepay bandwidth sharing. Cần API token từ Nodepay.', fields: ['apiKey'] },
+  FILECOIN: { name: 'Filecoin', symbol: 'FIL', color: 'bg-amber-500/10 text-amber-400', desc: 'Filecoin storage. Cần Lotus API endpoint (mặc định: https://api.node.glif.io).', fields: ['endpoint'] },
+  GAIA: { name: 'GaiaNet', symbol: 'GAIA', color: 'bg-teal-500/10 text-teal-400', desc: 'GaiaNet AI node. Cần node address + API key.', fields: ['apiKey', 'endpoint', 'settings.nodeAddress'] },
+  RENDER: { name: 'Render', symbol: 'RNDR', color: 'bg-pink-500/10 text-pink-400', desc: 'Render Network GPU compute. Chưa implement đầy đủ adapter.', fields: ['apiKey', 'endpoint'] },
+}
+
+async function loadNetworkConfigs() {
+  try {
+    const res = await apiGet('/api/admin/network-config')
+    const configs = await res.json()
+    if (!res.ok) return
+    const container = document.getElementById('network-configs')
+    container.innerHTML = configs.map(cfg => {
+      const info = NETWORK_INFO[cfg.network] || { name: cfg.network, color: 'bg-slate-500/10 text-slate-400', desc: '', fields: [] }
+      const activeClass = cfg.isActive ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'
+      const activeText = cfg.isActive ? 'Active' : 'Inactive'
+      return `
+        <div class="card" data-network="${cfg.network}">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="badge ${info.color}">${info.name}</span>
+              <span class="text-xs text-slate-500">${cfg.network}</span>
+            </div>
+            <span class="badge ${activeClass} network-status">${activeText}</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">${info.desc}</p>
+          <div class="space-y-2">
+            ${cfg.apiKey !== undefined ? `
+              <div>
+                <label class="text-xs text-slate-500">API Key</label>
+                <div class="flex gap-1">
+                  <input class="input-field text-xs mono flex-1" value="${cfg.apiKey ? '***' : ''}" placeholder="Chưa cấu hình" disabled id="key-${cfg.network}" data-orig="${cfg.apiKey || ''}">
+                  <button class="btn-ghost shrink-0" onclick="toggleField('key-${cfg.network}')">Sửa</button>
+                </div>
+              </div>
+            ` : ''}
+            ${cfg.apiSecret !== undefined ? `
+              <div>
+                <label class="text-xs text-slate-500">API Secret</label>
+                <div class="flex gap-1">
+                  <input class="input-field text-xs mono flex-1" value="${cfg.apiSecret ? '***' : ''}" placeholder="Chưa cấu hình" disabled id="secret-${cfg.network}" data-orig="${cfg.apiSecret || ''}">
+                  <button class="btn-ghost shrink-0" onclick="toggleField('secret-${cfg.network}')">Sửa</button>
+                </div>
+              </div>
+            ` : ''}
+            ${cfg.endpoint !== undefined ? `
+              <div>
+                <label class="text-xs text-slate-500">Endpoint</label>
+                <div class="flex gap-1">
+                  <input class="input-field text-xs mono flex-1" value="${cfg.endpoint}" placeholder="Mặc định" disabled id="endpoint-${cfg.network}" data-orig="${cfg.endpoint || ''}">
+                  <button class="btn-ghost shrink-0" onclick="toggleField('endpoint-${cfg.network}')">Sửa</button>
+                </div>
+              </div>
+            ` : ''}
+            ${cfg.settings?.nodeAddress ? `
+              <div>
+                <label class="text-xs text-slate-500">Node Address</label>
+                <div class="flex gap-1">
+                  <input class="input-field text-xs mono flex-1" value="${cfg.settings.nodeAddress}" placeholder="Chưa cấu hình" disabled id="nodaddr-${cfg.network}" data-orig="${cfg.settings.nodeAddress || ''}">
+                  <button class="btn-ghost shrink-0" onclick="toggleField('nodaddr-${cfg.network}')">Sửa</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+          <div class="flex gap-2 mt-3">
+            <button class="btn-primary text-xs flex-1 py-2" onclick="saveNetworkConfig('${cfg.network}')">Lưu</button>
+            <button class="btn-outline text-xs py-2" onclick="testNetworkConfig('${cfg.network}')">Kiểm tra</button>
+          </div>
+          <div id="test-${cfg.network}" class="mt-2 text-xs"></div>
+        </div>
+      `
+    }).join('')
+  } catch (e) { /* ignore */ }
+}
+
+function toggleField(id) {
+  const el = document.getElementById(id)
+  el.disabled = !el.disabled
+  if (el.disabled) {
+    el.value = el.dataset.orig
+  } else {
+    el.value = el.dataset.orig
+    el.focus()
+  }
+}
+
+async function saveNetworkConfig(network) {
+  const data = {}
+  const keyEl = document.getElementById('key-' + network)
+  const secretEl = document.getElementById('secret-' + network)
+  const endpointEl = document.getElementById('endpoint-' + network)
+  const nodaddrEl = document.getElementById('nodaddr-' + network)
+
+  if (keyEl && !keyEl.disabled) data.apiKey = keyEl.value
+  if (secretEl && !secretEl.disabled) data.apiSecret = secretEl.value
+  if (endpointEl && !endpointEl.disabled) data.endpoint = endpointEl.value
+  if (nodaddrEl && !nodaddrEl.disabled) {
+    data.settings = { nodeAddress: nodaddrEl.value }
+  }
+
+  if (Object.keys(data).length === 0) { toast('Không có thay đổi', 'info'); return }
+
+  const toastEl = document.getElementById('toast')
+  try {
+    const res = await apiPut('/api/admin/network-config/' + network, data)
+    const result = await res.json()
+    if (res.ok) {
+      toast('Đã lưu cấu hình ' + network, 'success')
+      // Reset form: re-enable and restore
+      if (keyEl) { keyEl.disabled = true; keyEl.dataset.orig = result.apiKey || ''; keyEl.value = result.apiKey ? '***' : '' }
+      if (secretEl) { secretEl.disabled = true; secretEl.dataset.orig = result.apiSecret || ''; secretEl.value = result.apiSecret ? '***' : '' }
+      if (endpointEl) { endpointEl.disabled = true; endpointEl.dataset.orig = result.endpoint || ''; endpointEl.value = result.endpoint || '' }
+      document.querySelector(`[data-network="${network}"] .network-status`).textContent = result.isActive ? 'Active' : 'Inactive'
+    } else {
+      toast('Lỗi: ' + (result.error || 'unknown'), 'error')
+    }
+  } catch (e) {
+    toast('Lỗi kết nối', 'error')
+  }
+}
+
+async function testNetworkConfig(network) {
+  const el = document.getElementById('test-' + network)
+  el.innerHTML = '<span class="text-slate-500">Đang kiểm tra...</span>'
+  try {
+    const res = await apiPost('/api/admin/network-config/' + network + '/test', {})
+    const data = await res.json()
+    if (data.success) {
+      el.innerHTML = '<span class="text-green-400">✅ ' + data.message + '</span>'
+    } else {
+      el.innerHTML = '<span class="text-red-400">❌ ' + data.message + '</span>'
+    }
+  } catch (e) {
+    el.innerHTML = '<span class="text-red-400">❌ Lỗi kết nối</span>'
+  }
+}
+
+// ===== CUSTOM NETWORKS =====
+async function loadCustomNetworks() {
+  try {
+    const res = await apiGet('/api/admin/custom-networks')
+    const data = await res.json()
+    if (!res.ok) return
+    const el = document.getElementById('custom-networks-list')
+    if (!data.length) {
+      el.innerHTML = '<div class="text-center text-slate-500 py-4 text-sm">Chưa có mạng tự định nghĩa</div>'
+      return
+    }
+    el.innerHTML = data.map(n => `
+      <div class="card flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="badge bg-purple-500/10 text-purple-400 shrink-0">${n.name}</span>
+          <span class="text-xs text-slate-400">${n.tokenSymbol}</span>
+          <span class="badge ${n.isActive ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'} text-xs">${n.isActive ? 'Active' : 'Inactive'}</span>
+          <span class="text-xs text-slate-500 truncate">${n.earningsEndpoint || 'No API'}</span>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button class="btn-ghost text-xs" onclick="testCustomNetwork('${n.name}')">Test</button>
+          <button class="btn-danger text-xs" onclick="deleteCustomNetwork('${n.name}')">Xóa</button>
+        </div>
+      </div>
+      <div id="custom-test-${n.name}" class="text-xs ml-3"></div>
+    `).join('')
+  } catch (e) { /* ignore */ }
+}
+
+function showAddNetworkForm() {
+  document.getElementById('add-network-form').classList.remove('hidden')
+}
+
+function hideAddNetworkForm() {
+  document.getElementById('add-network-form').classList.add('hidden')
+  document.getElementById('add-network-result').textContent = ''
+}
+
+async function createCustomNetwork() {
+  const data = {
+    name: document.getElementById('new-net-name').value.trim(),
+    tokenSymbol: document.getElementById('new-net-symbol').value.trim().toUpperCase(),
+    apiKey: document.getElementById('new-net-apikey').value.trim(),
+    apiSecret: document.getElementById('new-net-apisecret').value.trim(),
+    endpoint: document.getElementById('new-net-endpoint').value.trim(),
+    earningsEndpoint: document.getElementById('new-net-earnings-ep').value.trim(),
+    earningsMethod: document.getElementById('new-net-earnings-method').value,
+    earningsResponsePath: document.getElementById('new-net-response-path').value.trim(),
+    conversionRate: parseFloat(document.getElementById('new-net-rate').value) || 0.05,
+    resourceCPU: parseFloat(document.getElementById('new-net-cpu').value) || 0.5,
+    resourceRAM: parseFloat(document.getElementById('new-net-ram').value) || 1,
+    resourceStorage: parseFloat(document.getElementById('new-net-storage').value) || 0,
+    isActive: true,
+  }
+  let headers = {}
+  try { headers = JSON.parse(document.getElementById('new-net-headers').value || '{}') } catch {}
+  data.earningsHeaders = headers
+  let body = {}
+  try { body = JSON.parse(document.getElementById('new-net-body').value || '{}') } catch {}
+  data.earningsRequestBody = body
+
+  if (!data.name || !data.tokenSymbol) {
+    document.getElementById('add-network-result').innerHTML = '<span class="text-red-400">Vui lòng nhập tên mạng và token symbol</span>'
+    return
+  }
+
+  const resultEl = document.getElementById('add-network-result')
+  resultEl.innerHTML = '<span class="text-slate-400">Đang tạo...</span>'
+  try {
+    const res = await apiPost('/api/admin/custom-networks', data)
+    const result = await res.json()
+    if (res.ok) {
+      resultEl.innerHTML = '<span class="text-green-400">✅ Đã tạo mạng ' + data.name + '</span>'
+      hideAddNetworkForm()
+      loadCustomNetworks()
+      loadNetworkConfigs()
+      // Clear form
+      document.getElementById('new-net-name').value = ''
+      document.getElementById('new-net-symbol').value = ''
+      document.getElementById('new-net-endpoint').value = ''
+      document.getElementById('new-net-earnings-ep').value = ''
+      document.getElementById('new-net-response-path').value = ''
+    } else {
+      resultEl.innerHTML = '<span class="text-red-400">❌ ' + (result.error || 'Lỗi') + '</span>'
+    }
+  } catch (e) {
+    resultEl.innerHTML = '<span class="text-red-400">❌ Lỗi kết nối</span>'
+  }
+}
+
+async function testCustomNetwork(name) {
+  const el = document.getElementById('custom-test-' + name)
+  el.innerHTML = '<span class="text-slate-500">Đang kiểm tra...</span>'
+  try {
+    const res = await apiPost('/api/admin/custom-networks/' + encodeURIComponent(name) + '/test', {})
+    const data = await res.json()
+    el.innerHTML = data.success
+      ? '<span class="text-green-400">✅ ' + data.message + '</span>'
+      : '<span class="text-red-400">❌ ' + data.message + '</span>'
+  } catch (e) {
+    el.innerHTML = '<span class="text-red-400">❌ Lỗi kết nối</span>'
+  }
+}
+
+async function deleteCustomNetwork(name) {
+  if (!confirm('Xóa mạng "' + name + '"?')) return
+  try {
+    const res = await fetch(API + '/api/admin/custom-networks/' + encodeURIComponent(name), {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + admin.token },
+    })
+    const data = await res.json()
+    if (data.success) {
+      toast('Đã xóa mạng ' + name, 'success')
+      loadCustomNetworks()
+      loadNetworkConfigs()
+    } else {
+      toast('Lỗi: ' + (data.error || 'unknown'), 'error')
+    }
+  } catch (e) {
+    toast('Lỗi kết nối', 'error')
+  }
+}
+
+// Need apiPut helper
+async function apiPut(path, body) {
+  return fetch(API + path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + admin.token },
+    body: JSON.stringify(body)
+  })
+}
+
+
+
+// ===== NETWORK WALLETS =====
+async function loadNetworkWallets() {
+  try {
+    const res = await apiGet('/api/admin/network-wallets')
+    const data = await res.json()
+    if (!res.ok) return
+    const el = document.getElementById('network-wallet-table')
+    el.innerHTML = `<table><thead><tr>
+      <th>Network</th>
+      <th>Receiving Wallet</th>
+      <th>Cold Wallet Destination</th>
+      <th>Chain</th>
+      <th>Status</th>
+      <th></th>
+    </tr></thead><tbody>${
+      data.map(w => `<tr>
+        <td><span class="badge bg-teal-500/10 text-teal-400">${w.network}</span></td>
+        <td>
+          <div class="flex gap-1 items-center">
+            <input class="input-field mono text-xs flex-1" value="${w.receivingAddress}" placeholder="Địa chỉ nhận thưởng" id="recv-${w.network}" data-orig="${w.receivingAddress}">
+            <button class="btn-ghost shrink-0" onclick="copyField('recv-${w.network}')">Copy</button>
+          </div>
+        </td>
+        <td>
+          <div class="flex gap-1 items-center">
+            <input class="input-field mono text-xs flex-1" value="${w.coldWalletAddress}" placeholder="Ví lạnh đích" id="cold-${w.network}" data-orig="${w.coldWalletAddress}">
+            <button class="btn-ghost shrink-0" onclick="copyField('cold-${w.network}')">Copy</button>
+          </div>
+        </td>
+        <td>
+          <select id="chain-${w.network}" class="input-field text-xs">
+            <option value="solana" ${w.chainType === 'solana' ? 'selected' : ''}>Solana</option>
+            <option value="ethereum" ${w.chainType === 'ethereum' ? 'selected' : ''}>Ethereum</option>
+            <option value="custom" ${!['solana','ethereum'].includes(w.chainType) ? 'selected' : ''}>${w.chainType}</option>
+          </select>
+        </td>
+        <td>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${w.isActive ? 'checked' : ''} id="active-${w.network}" class="w-4 h-4 accent-teal-500">
+            <span class="text-xs ${w.isActive ? 'text-green-400' : 'text-red-400'}">${w.isActive ? 'Active' : 'Inactive'}</span>
+          </label>
+        </td>
+        <td>
+          <button class="btn-primary text-xs py-1.5 px-2" onclick="saveNetworkWallet('${w.network}')">Lưu</button>
+        </td>
+      </tr>`).join('')
+    }</tbody></table>`
+  } catch (e) { /* ignore */ }
+}
+
+function copyField(id) {
+  const el = document.getElementById(id)
+  navigator.clipboard.writeText(el.value).then(() => toast('Đã copy!', 'success')).catch(() => {})
+}
+
+async function saveNetworkWallet(network) {
+  const recvEl = document.getElementById('recv-' + network)
+  const coldEl = document.getElementById('cold-' + network)
+  const chainEl = document.getElementById('chain-' + network)
+  const activeEl = document.getElementById('active-' + network)
+
+  const data = {
+    receivingAddress: recvEl.value.trim(),
+    coldWalletAddress: coldEl.value.trim(),
+    chainType: chainEl.value,
+    isActive: activeEl.checked,
+  }
+
+  try {
+    const res = await apiPut('/api/admin/network-wallets/' + encodeURIComponent(network), data)
+    if (res.ok) {
+      toast('Đã lưu ví cho ' + network, 'success')
+      recvEl.dataset.orig = recvEl.value
+      coldEl.dataset.orig = coldEl.value
+    } else {
+      const err = await res.json()
+      toast('Lỗi: ' + (err.error || 'unknown'), 'error')
+    }
+  } catch (e) {
+    toast('Lỗi kết nối', 'error')
+  }
+}
+
+// Patch switchTab to lazy-load data per tab
+;(function patchSwitchTab() {
+  const orig = window.switchTab
+  window.switchTab = function(el) {
+    if (orig) orig(el)
+    // Lazy load tab data
+    if (el.dataset.tab === 'blockchain') loadBlockchain()
+    if (el.dataset.tab === 'assignments') loadAssignments()
+    if (el.dataset.tab === 'earnings') loadEarnings()
+    if (el.dataset.tab === 'revenue') loadRevenueLogs()
+    if (el.dataset.tab === 'networks') { loadNetworkConfigs(); loadCustomNetworks() }
+    if (el.dataset.tab === 'wallets') loadNetworkWallets()
+  }
+})()
+
+// ===== FRAUD =====
+async function runFraudCheck() {
+  const el = document.getElementById('fraud-results')
+  el.innerHTML = '<div class="loading">Đang kiểm tra...</div>'
+  try {
+    const res = await apiGet('/api/admin/fraud/check')
+    const data = await res.json()
+    if (!res.ok) { el.innerHTML = '<div class="text-center text-red-400 py-4">Lỗi: ' + data.error + '</div>'; return }
+    if (!data.alerts?.length) {
+      el.innerHTML = '<div class="text-center text-green-400 py-6">✅ Không phát hiện bất thường</div>'
+      return
+    }
+    el.innerHTML = data.alerts.map(a => '<div class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/50 mb-2">' +
+      '<span class="badge ' + (a.severity === 'high' ? 'bg-red-500/10 text-red-400' : a.severity === 'medium' ? 'bg-amber-500/10 text-amber-400' : 'bg-blue-500/10 text-blue-400') + ' shrink-0">' + a.severity + '</span>' +
+      '<div class="flex-1 min-w-0">' +
+        '<p class="text-sm font-medium">' + a.type + '</p>' +
+        '<p class="text-xs text-slate-400 mt-0.5 break-words">' + a.reason + '</p>' +
+        '<p class="text-xs text-slate-500 mt-1">User: ' + a.userId.slice(0,8) + (a.deviceId ? ' | Device: ' + a.deviceId.slice(0,8) : '') + '</p>' +
+      '</div></div>'
+    ).join('') + '<p class="text-xs text-slate-500 mt-3">Tổng: ' + data.count + ' alert(s)</p>'
+  } catch (e) {
+    el.innerHTML = '<div class="text-center text-red-400 py-4">Lỗi kết nối</div>'
+  }
+}
+
+;(async function init() {
+  const saved = localStorage.getItem('depin_admin')
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved)
+      if (parsed.token && parsed.user) {
+        admin = parsed
+        showPage('page-admin')
+        document.getElementById('admin-user').textContent = parsed.user.email + ' (Admin)'
+        refreshAll()
+        autoRefresh = setInterval(refreshAll, 30000)
+        return
+      }
+    } catch (e) { localStorage.removeItem('depin_admin') }
+  }
+})()
+</script>
+</body>
+</html>

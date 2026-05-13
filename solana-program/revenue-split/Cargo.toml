@@ -1,0 +1,22 @@
+[package]
+name = "revenue-split"
+version = "1.0.0"
+edition = "2021"
+description = "DePIN Gateway - 70/30 Revenue Split Program"
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+solana-program = "=1.18.26"
+
+[patch.crates-io]
+block-buffer = "=0.10.4"
+
+[features]
+no-entrypoint = []
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

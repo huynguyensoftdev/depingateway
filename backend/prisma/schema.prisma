@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum NetworkType {
+  ACURAST
+  GRASS
+  FILECOIN
+  RENDER
+  NODEPAY
+  GAIA
+  CUSTOM
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  SUSPENDED
+}
+
+enum AssignStatus {
+  ACTIVE
+  PAUSED
+  REMOVED
+}
+
+enum EarningStatus {
+  PENDING
+  CONVERTED
+  DISTRIBUTED
+  FAILED
+}
+
+enum WithdrawStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String       @id @default(uuid())
+  walletAddress String       @unique
+  googleId      String?      @unique
+  email         String?      @unique
+  displayName   String?
+  role          UserRole     @default(USER)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  devices       Device[]
+  earnings      Earning[]
+  withdrawals   Withdrawal[]
+  sessions      Session[]
+  adminTokens   AdminToken[]
+
+  @@map("users")
+}
+
+model Device {
+  id          String       @id @default(uuid())
+  userId      String
+  deviceName  String?
+  deviceHash  String       @unique
+  platform    String
+  cpuCores    Int
+  ramGB       Float
+  storageGB   Float
+  hasGPU      Boolean      @default(false)
+  gpuModel    String?
+  networkType String       @default("wifi")
+  status      DeviceStatus @default(OFFLINE)
+  uptimeScore Float        @default(0)
+  lastHeartbeat DateTime?  @default(now())
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  user        User         @relation(fields: [userId], references: [id])
+  assignments NetworkAssignment[]
+  earnings    Earning[]
+
+  @@map("devices")
+}
+
+model NetworkAssignment {
+  id        String       @id @default(uuid())
+  deviceId  String
+  network   NetworkType
+  nodeId    String
+  status    AssignStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  device    Device       @relation(fields: [deviceId], references: [id])
+
+  @@map("network_assignments")
+}
+
+model Earning {
+  id              String        @id @default(uuid())
+  deviceId        String
+  userId          String
+  network         NetworkType
+  tokenSymbol     String
+  tokenAmount     Float
+  usdcAmount      Float         @default(0)
+  userShare       Float         @default(0)
+  platformShare   Float         @default(0)
+  period          DateTime
+  status          EarningStatus @default(PENDING)
+  receivingWallet String?       @default("")
+  sweepTxHash     String?       @default("")
+  createdAt       DateTime      @default(now())
+  device          Device        @relation(fields: [deviceId], references: [id])
+  user            User          @relation(fields: [userId], references: [id])
+
+  @@map("earnings")
+}
+
+model NetworkWallet {
+  id               String   @id @default(uuid())
+  network          String   @unique
+  receivingAddress String?
+  coldWalletAddress String  @default("")
+  chainType        String   @default("solana")
+  privateKey       String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("network_wallets")
+}
+
+model Withdrawal {
+  id         String         @id @default(uuid())
+  userId     String
+  usdcAmount Float
+  toAddress  String
+  txHash     String?
+  status     WithdrawStatus @default(PENDING)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  user       User           @relation(fields: [userId], references: [id])
+
+  @@map("withdrawals")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("sessions")
+}
+
+model AdminToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("admin_tokens")
+}
+
+model RevenueLog {
+  id          String   @id @default(uuid())
+  totalUSD    Float
+  userShare   Float
+  platformShare Float
+  periodStart DateTime
+  periodEnd   DateTime
+  status      String   @default("COMPLETED")
+  createdAt   DateTime @default(now())
+
+  @@map("revenue_logs")
+}
+
+model NetworkConfig {
+  id        String      @id @default(uuid())
+  network   NetworkType @unique
+  apiKey    String?
+  apiSecret String?
+  endpoint  String?
+  settings  Json?       @default("{}")
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@map("network_configs")
+}
+
+model CustomNetwork {
+  id                String   @id @default(uuid())
+  name              String   @unique
+  tokenSymbol       String
+  endpoint          String?
+  apiKey            String?
+  apiSecret         String?
+  earningsEndpoint  String?
+  earningsMethod    String   @default("GET")
+  earningsHeaders   Json?    @default("{}")
+  earningsResponsePath String?
+  earningsRequestBody Json? @default("{}")
+  conversionRate    Float    @default(0.05)
+  resourceCPU       Float    @default(0.5)
+  resourceRAM       Float    @default(1)
+  resourceStorage   Float    @default(0)
+  iconUrl           String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("custom_networks")
+}
